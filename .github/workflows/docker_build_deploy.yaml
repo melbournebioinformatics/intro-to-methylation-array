@@ -57,11 +57,6 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # LOCAL CHANGE, not in carpentries/workbench-workflows: dependency images
-      # in this org are private, so log in before build-preflight looks one up.
-      - name: "Log in to GHCR"
-        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-
       - name: "Should we run build and deploy?"
         id: build-check
         uses: carpentries/actions/build-preflight@v1
@@ -93,14 +88,8 @@ jobs:
       checks: write
       contents: write
       pages: write
-      # LOCAL CHANGE: needed to pull the private dependency image
-      packages: read
     container:
       image: ${{ needs.preflight.outputs.dependency-image-ref }}
-      # LOCAL CHANGE: credentials for the private dependency image
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
       env:
         WORKBENCH_PROFILE: "ci"
         GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -110,7 +99,9 @@ jobs:
         WORKBENCH_OVERLAY_CUSTOMIZATION: ${{ vars.WORKBENCH_OVERLAY_CUSTOMIZATION || '' }}
       volumes:
         - ${{ github.workspace }}:/home/rstudio/lesson
-      options: --cpus 1
+      # LOCAL CHANGE, not in carpentries/workbench-workflows: upstream sets
+      # `options: --cpus 1` here. Removed so the from-source package install
+      # fits inside the one-hour install budget of renv 1.3.
     steps:
       - uses: actions/checkout@v6
 
